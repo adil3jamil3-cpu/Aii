@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quotex AI Commander - Commodities</title>
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #2d2d44;
+        }
+        
+        .header h1 {
+            color: #00ff88;
+            font-size: 28px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+        
+        .header p {
+            color: #888;
+            margin-top: 5px;
+            font-size: 14px;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+        
+        .chart-container {
+            background: #111;
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid #2d2d44;
+            position: relative;
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .commodity-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .commodity-btn {
+            padding: 10px 20px;
+            border: 2px solid #2d2d44;
+            background: #1a1a2e;
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .commodity-btn:hover, .commodity-btn.active {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+        
+        .timeframe-selector {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .tf-btn {
+            padding: 8px 15px;
+            border: 1px solid #2d2d44;
+            background: #1a1a2e;
+            color: #888;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        
+        .tf-btn:hover, .tf-btn.active {
+            background: #3b82f6;
+            color: #fff;
+            border-color: #3b82f6;
+        }
+        
+        #chart {
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .signal-panel {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid #2d2d44;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .signal-panel.buy {
+            border-color: #00ff88;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.2);
+        }
+        
+        .signal-panel.sell {
+            border-color: #ff3366;
+            box-shadow: 0 0 30px rgba(255, 51, 102, 0.2);
+        }
+        
+        .signal-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+        
+        .signal-main {
+            font-size: 42px;
+            font-weight: 900;
+            margin: 15px 0;
+            text-transform: uppercase;
+        }
+        
+        .signal-panel.buy .signal-main {
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+        
+        .signal-panel.sell .signal-main {
+            color: #ff3366;
+            text-shadow: 0 0 20px rgba(255, 51, 102, 0.5);
+        }
+        
+        .signal-strength {
+            font-size: 48px;
+            font-weight: 900;
+            margin: 10px 0;
+        }
+        
+        .signal-panel.buy .signal-strength {
+            color: #00ff88;
+        }
+        
+        .signal-panel.sell .signal-strength {
+            color: #ff3366;
+        }
+        
+        .signal-reason {
+            font-size: 14px;
+            color: #aaa;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            min-height: 50px;
+        }
+        
+        .action-button {
+            width: 100%;
+            padding: 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 24px;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        
+        .action-button.buy {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #000;
+            box-shadow: 0 5px 20px rgba(0, 255, 136, 0.4);
+        }
+        
+        .action-button.sell {
+            background: linear-gradient(135deg, #ff3366 0%, #cc2952 100%);
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(255, 51, 102, 0.4);
+        }
+        
+        .action-button:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .action-button:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 255, 136, 0.6);
+        }
+        
+        .action-button.sell:not(:disabled):hover {
+            box-shadow: 0 8px 30px rgba(255, 51, 102, 0.6);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .stat-box {
+            background: #1a1a2e;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #2d2d44;
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 5px;
+            color: #fff;
+        }
+        
+        .stat-value.up {
+            color: #00ff88;
+        }
+        
+        .stat-value.down {
+            color: #ff3366;
+        }
+        
+        .trades-panel {
+            background: #1a1a2e;
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid #2d2d44;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .trades-header {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .trade-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid transparent;
+        }
+        
+        .trade-item.buy {
+            border-left-color: #00ff88;
+        }
+        
+        .trade-item.sell {
+            border-left-color: #ff3366;
+        }
+        
+        .trade-info {
+            flex: 1;
+        }
+        
+        .trade-type {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .trade-time {
+            font-size: 11px;
+            color: #888;
+            margin-top: 2px;
+        }
+        
+        .trade-result {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .trade-result.win {
+            color: #00ff88;
+        }
+        
+        .trade-result.loss {
+            color: #ff3366;
+        }
+        
+        .refresh-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #00ff88;
+        }
+        
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 1px solid rgba(255, 51, 102, 0.3);
+        }
+        
+        .live-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: #ff3366;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a0a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+        
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #1a1a2e;
+            border-top-color: #00ff88;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            #chart {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loader">
+        <div class="loader"></div>
+        <p style="margin-top: 20px; color: #888;">Initializing Quotex AI Commander...</p>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>Quotex AI Commander</h1>
+            <p>Strict 75% Logic • Commodities Trading • Real-Time Analysis</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="commodity-selector">
+                        <button class="commodity-btn active" onclick="changeCommodity('GOLD')">Gold</button>
+                        <button class="commodity-btn" onclick="changeCommodity('SILVER')">Silver</button>
+                        <button class="commodity-btn" onclick="changeCommodity('OIL')">Oil</button>
+                        <button class="commodity-btn" onclick="changeCommodity('GAS')">Gas</button>
+                        <button class="commodity-btn" onclick="changeCommodity('COPPER')">Copper</button>
+                    </div>
+                    <div class="timeframe-selector">
+                        <button class="tf-btn active" onclick="changeTimeframe('1m')">1M</button>
+                        <button class="tf-btn" onclick="changeTimeframe('5m')">5M</button>
+                        <button class="tf-btn" onclick="changeTimeframe('15m')">15M</button>
+                    </div>
+                </div>
+                <div class="refresh-indicator">
+                    <div class="pulse-dot"></div>
+                    <span>LIVE 1s</span>
+                </div>
+                <div id="chart"></div>
+            </div>
+
+            <div class="sidebar">
+                <div class="signal-panel" id="signalPanel">
+                    <div class="live-badge">Real-Time</div>
+                    <div class="signal-label">AI Signal</div>
+                    <div class="signal-main" id="mainSignal">WAITING</div>
+                    <div class="signal-label">Confidence</div>
+                    <div class="signal-strength" id="signalStrength">--%</div>
+                    <div class="signal-reason" id="signalReason">Scanning for 75%+ setup...</div>
+                    <button class="action-button" id="actionButton" disabled>NO SIGNAL</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Current Price</div>
+                        <div class="stat-value" id="currentPrice">$0.00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">RSI (14)</div>
+                        <div class="stat-value" id="rsiValue">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Trend (EMA 50)</div>
+                        <div class="stat-value" id="trendValue">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Volatility</div>
+                        <div class="stat-value" id="volatilityValue">--%</div>
+                    </div>
+                </div>
+
+                <div class="trades-panel">
+                    <div class="trades-header">
+                        <span>Recent Signals</span>
+                        <span style="font-size: 12px; color: #888;" id="winRate">Win Rate: --%</span>
+                    </div>
+                    <div id="tradesList">
+                        <div style="text-align: center; color: #666; padding: 20px;">No signals yet...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // QUOTEX AI COMMANDER - COMMODITIES EDITION
+        // ==========================================
+        
+        let chart, candleSeries, emaSeries, bbUpperSeries, bbLowerSeries, volumeSeries;
+        let candles = [];
+        let trades = [];
+        let currentCommodity = 'GOLD';
+        let currentTimeframe = '1m';
+        let updateInterval;
+        let lastSignal = null;
+        let signalCooldown = 0;
+        
+        // Commodity base prices for simulation
+        const commodityPrices = {
+            'GOLD': 2034.50,
+            'SILVER': 23.15,
+            'OIL': 78.30,
+            'GAS': 2.85,
+            'COPPER': 3.92
+        };
+        
+        // Volatility settings per commodity
+        const volatility = {
+            'GOLD': 0.15,
+            'SILVER': 0.25,
+            'OIL': 0.35,
+            'GAS': 0.45,
+            'COPPER': 0.20
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+                initChart();
+                startRealTimeUpdates();
+            }, 1500);
+        });
+
+        function initChart() {
+            const chartEl = document.getElementById('chart');
+            chart = LightweightCharts.createChart(chartEl, {
+                layout: { 
+                    background: { color: '#000000' }, 
+                    textColor: '#9ca3af' 
+                },
+                grid: { 
+                    vertLines: { color: '#1a1a1a' }, 
+                    horzLines: { color: '#1a1a1a' } 
+                },
+                timeScale: { 
+                    timeVisible: true, 
+                    secondsVisible: false,
+                    borderColor: '#2d2d44'
+                },
+                rightPriceScale: {
+                    borderColor: '#2d2d44',
+                    scaleMargins: {
+                        top: 0.1,
+                        bottom: 0.1,
+                    },
+                },
+                crosshair: {
+                    mode: LightweightCharts.CrosshairMode.Normal,
+                    vertLine: {
+                        color: '#3b82f6',
+                        labelBackgroundColor: '#3b82f6',
+                    },
+                    horzLine: {
+                        color: '#3b82f6',
+                        labelBackgroundColor: '#3b82f6',
+                    },
+                },
+            });
+
+            candleSeries = chart.addCandlestickSeries({
+                upColor: '#00ff88', 
+                downColor: '#ff3366',
+                borderUpColor: '#00ff88', 
+                borderDownColor: '#ff3366',
+                wickUpColor: '#00ff88', 
+                wickDownColor: '#ff3366',
+                priceFormat: {
+                    type: 'price',
+                    precision: 2,
+                    minMove: 0.01,
+                },
+            });
+
+            emaSeries = chart.addLineSeries({ 
+                color: '#3b82f6', 
+                lineWidth: 2, 
+                title: 'EMA 50',
+                priceLineVisible: false,
+            });
+
+            bbUpperSeries = chart.addLineSeries({ 
+                color: '#4b5563', 
+                lineWidth: 1, 
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                priceLineVisible: false,
+            });
+            
+            bbLowerSeries = chart.addLineSeries({ 
+                color: '#4b5563', 
+                lineWidth: 1, 
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                priceLineVisible: false,
+            });
+
+            volumeSeries = chart.addHistogramSeries({
+                color: '#3b82f6',
+                priceFormat: { type: 'volume' },
+                priceScaleId: '',
+                scaleMargins: { top: 0.85, bottom: 0 },
+            });
+
+            // Generate initial historical data
+            generateHistoricalData();
+        }
+
+        function generateHistoricalData() {
+            candles = [];
+            const now = Math.floor(Date.now() / 1000);
+            const basePrice = commodityPrices[currentCommodity];
+            const vol = volatility[currentCommodity];
+            
+            let price = basePrice;
+            
+            // Generate 100 candles of history
+            for (let i = 100; i >= 0; i--) {
+                const time = now - (i * getTimeframeSeconds());
+                const change = (Math.random() - 0.5) * vol * price * 0.01;
+                const open = price;
+                const close = price + change;
+                const high = Math.max(open, close) + Math.random() * vol * price * 0.005;
+                const low = Math.min(open, close) - Math.random() * vol * price * 0.005;
+                const volume = Math.random() * 1000 + 500;
+                
+                const candle = {
+                    time: time,
+                    open: parseFloat(open.toFixed(2)),
+                    high: parseFloat(high.toFixed(2)),
+                    low: parseFloat(low.toFixed(2)),
+                    close: parseFloat(close.toFixed(2)),
+                    volume: Math.floor(volume)
+                };
+                
+                candles.push(candle);
+                price = close;
+            }
+            
+            candleSeries.setData(candles);
+            updateIndicators();
+        }
+
+        function getTimeframeSeconds() {
+            const tfs = { '1m': 60, '5m': 300, '15m': 900 };
+            return tfs[currentTimeframe] || 60;
+        }
+
+        function startRealTimeUpdates() {
+            // Update every 1 second for real-time feel
+            updateInterval = setInterval(() => {
+                updateRealTimeCandle();
+            }, 1000);
+        }
+
+        function updateRealTimeCandle() {
+            const lastCandle = candles[candles.length - 1];
+            const now = Math.floor(Date.now() / 1000);
+            const tfSeconds = getTimeframeSeconds();
+            const currentPeriod = Math.floor(now / tfSeconds) * tfSeconds;
+            
+            const vol = volatility[currentCommodity];
+            const change = (Math.random() - 0.5) * vol * lastCandle.close * 0.002;
+            const newClose = lastCandle.close + change;
+            const newHigh = Math.max(lastCandle.high, newClose + Math.random() * vol * 0.5);
+            const newLow = Math.min(lastCandle.low, newClose - Math.random() * vol * 0.5);
+            
+            if (currentPeriod > lastCandle.time) {
+                // New candle
+                const newCandle = {
+                    time: currentPeriod,
+                    open: lastCandle.close,
+                    high: newHigh,
+                    low: newLow,
+                    close: newClose,
+                    volume: Math.floor(Math.random() * 100 + 50)
+                };
+                candles.push(newCandle);
+                if (candles.length > 150) candles.shift();
+                candleSeries.update(newCandle);
+            } else {
+                // Update current candle
+                lastCandle.high = Math.max(lastCandle.high, newHigh);
+                lastCandle.low = Math.min(lastCandle.low, newLow);
+                lastCandle.close = newClose;
+                lastCandle.volume += Math.floor(Math.random() * 10);
+                candleSeries.update(lastCandle);
+            }
+            
+            updateIndicators();
+            if (signalCooldown > 0) signalCooldown--;
+        }
+
+        function updateIndicators() {
+            if (candles.length < 50) return;
+            
+            // Calculate EMA 50
+            const emaData = calculateEMAData(candles, 50);
+            emaSeries.setData(emaData);
+            
+            // Calculate Bollinger Bands
+            const bbData = calculateBBData(candles, 20);
+            bbUpperSeries.setData(bbData.upper);
+            bbLowerSeries.setData(bbData.lower);
+            
+            // Volume
+            const volData = candles.map(c => ({
+                time: c.time,
+                value: c.volume,
+                color: c.close >= c.open ? 'rgba(0, 255, 136, 0.5)' : 'rgba(255, 51, 102, 0.5)'
+            }));
+            volumeSeries.setData(volData);
+            
+            // Run AI Logic
+            runQuotexLogic();
+        }
+
+        function calculateEMAData(data, period) {
+            const k = 2 / (period + 1);
+            let ema = data[0].close;
+            const emaData = [];
+            
+            for (let i = 0; i < data.length; i++) {
+                if (i === 0) {
+                    ema = data[i].close;
+                } else {
+                    ema = (data[i].close * k) + (ema * (1 - k));
+                }
+                emaData.push({
+                    time: data[i].time,
+                    value: parseFloat(ema.toFixed(2))
+                });
+            }
+            return emaData;
+        }
+
+        function calculateBBData(data, period) {
+            const upper = [];
+            const lower = [];
+            
+            for (let i = period - 1; i < data.length; i++) {
+                const slice = data.slice(i - period + 1, i + 1);
+                const sma = slice.reduce((a, b) => a + b.close, 0) / period;
+                const std = Math.sqrt(slice.reduce((a, b) => a + Math.pow(b.close - sma, 2), 0) / period);
+                
+                upper.push({
+                    time: data[i].time,
+                    value: parseFloat((sma + (std * 2)).toFixed(2))
+                });
+                lower.push({
+                    time: data[i].time,
+                    value: parseFloat((sma - (std * 2)).toFixed(2))
+                });
+            }
+            return { upper, lower };
+        }
+
+        function runQuotexLogic() {
+            const data = candles;
+            const current = data[data.length - 1];
+            const price = current.close;
+            
+            // Calculate indicators
+            const rsi = calculateRSI(data);
+            const emaValue = calculateLastEMA(data, 50);
+            const bb = calculateLastBB(data, 20);
+            const patterns = detectPatterns(data);
+            
+            // Strict 75% Logic
+            let action = "WAIT";
+            let confidence = 0;
+            let reasons = [];
+            
+            const isAboveTrend = price > emaValue;
+            const isOverbought = rsi > 65;
+            const isOversold = rsi < 35;
+            const atUpperBB = price >= bb.upper * 0.9995;
+            const atLowerBB = price <= bb.lower * 1.0005;
+            
+            // --- CALL (UP) Logic ---
+            if (isAboveTrend) {
+                let score = 40;
+                if (isOversold) { score += 20; reasons.push("RSI Oversold"); }
+                if (atLowerBB) { score += 15; reasons.push("BB Support"); }
+                
+                const bullPattern = patterns.find(p => p.type === 'bullish');
+                if (bullPattern) { 
+                    score += 25; 
+                    reasons.push(bullPattern.name);
+                }
+                
+                if (score >= 75) { 
+                    action = "UP"; 
+                    confidence = Math.min(score, 95); 
+                }
+            }
+            
+            // --- PUT (DOWN) Logic ---
+            if (!isAboveTrend) {
+                let score = 40;
+                if (isOverbought) { score += 20; reasons.push("RSI Overbought"); }
+                if (atUpperBB) { score += 15; reasons.push("BB Resistance"); }
+                
+                const bearPattern = patterns.find(p => p.type === 'bearish');
+                if (bearPattern) { 
+                    score += 25; 
+                    reasons.push(bearPattern.name);
+                }
+                
+                if (score >= 75) { 
+                    action = "DOWN"; 
+                    confidence = Math.min(score, 95); 
+                }
+            }
+            
+            // Prevent signal spam
+            if (action !== "WAIT" && signalCooldown === 0) {
+                addTrade(action, confidence, price);
+                signalCooldown = 30; // 30 second cooldown
+            }
+            
+            updateUI(action, confidence, reasons, price, rsi, emaValue);
+        }
+
+        function calculateRSI(data, period = 14) {
+            if (data.length < period + 1) return 50;
+            let gains = 0, losses = 0;
+            for (let i = data.length - period; i < data.length; i++) {
+                let diff = data[i].close - data[i-1].close;
+                if (diff > 0) gains += diff; else losses -= diff;
+            }
+            let rs = (gains/period) / (losses/period || 1);
+            return 100 - (100 / (1 + rs));
+        }
+
+        function calculateLastEMA(data, period) {
+            const k = 2 / (period + 1);
+            let ema = data[0].close;
+            for (let i = 1; i < data.length; i++) {
+                ema = (data[i].close * k) + (ema * (1 - k));
+            }
+            return ema;
+        }
+
+        function calculateLastBB(data, period) {
+            let slice = data.slice(-period);
+            let sma = slice.reduce((a, b) => a + b.close, 0) / period;
+            let std = Math.sqrt(slice.reduce((a, b) => a + Math.pow(b.close - sma, 2), 0) / period);
+            return { upper: sma + (std * 2), lower: sma - (std * 2) };
+        }
+
+        function detectPatterns(data) {
+            let patterns = [];
+            if (data.length < 3) return patterns;
+            
+            let c = data[data.length-1], p = data[data.length-2], pp = data[data.length-3];
+            let body = Math.abs(c.close - c.open);
+            let range = c.high - c.low;
+            
+            // Engulfing
+            if ((c.close > c.open) && (p.close < p.open) && (c.open <= p.close) && (c.close >= p.open) && ((c.close - c.open) > (p.open - p.close))) {
+                patterns.push({name: "BULLISH ENGULFING", type: "bullish"});
+            }
+            if ((c.close < c.open) && (p.close > p.open) && (c.open >= p.close) && (c.close <= p.open) && ((c.open - c.close) > (p.close - p.open))) {
+                patterns.push({name: "BEARISH ENGULFING", type: "bearish"});
+            }
+            
+            // Hammer
+            if ((c.close > c.open) && ((c.open - c.low) > body * 2) && ((c.high - c.close) < body)) {
+                patterns.push({name: "HAMMER", type: "bullish"});
+            }
+            
+            // Shooting Star
+            if ((c.close < c.open) && ((c.high - c.open) > body * 2) && ((c.close - c.low) < body)) {
+                patterns.push({name: "SHOOTING STAR", type: "bearish"});
+            }
+            
+            // Doji
+            if (body < range * 0.1) {
+                patterns.push({name: "DOJI", type: "neutral"});
+            }
+            
+            return patterns;
+        }
+
+        function updateUI(action, confidence, reasons, price, rsi, ema) {
+            const mainEl = document.getElementById('mainSignal');
+            const strengthEl = document.getElementById('signalStrength');
+            const reasonEl = document.getElementById('signalReason');
+            const panel = document.getElementById('signalPanel');
+            const btn = document.getElementById('actionButton');
+            
+            document.getElementById('currentPrice').textContent = "$" + price.toFixed(2);
+            document.getElementById('rsiValue').textContent = rsi.toFixed(1);
+            document.getElementById('trendValue').textContent = price > ema ? "UP" : "DOWN";
+            document.getElementById('trendValue').className = "stat-value " + (price > ema ? "up" : "down");
+            
+            const volatility = Math.abs(candles[candles.length-1].high - candles[candles.length-1].low) / price * 100;
+            document.getElementById('volatilityValue').textContent = volatility.toFixed(2) + "%";
+            
+            if (action !== "WAIT") {
+                mainEl.textContent = action === "UP" ? "CALL (UP)" : "PUT (DOWN)";
+                strengthEl.textContent = confidence + "%";
+                reasonEl.textContent = reasons.join(" + ");
+                panel.className = "signal-panel " + (action === "UP" ? "buy" : "sell");
+                btn.textContent = `CLICK TO ${action}`;
+                btn.className = "action-button " + (action === "UP" ? "buy" : "sell");
+                btn.disabled = false;
+                
+                // Auto-click simulation for demo
+                btn.onclick = () => {
+                    alert(`Executing ${action} order at $${price.toFixed(2)} on Quotex!`);
+                };
+            } else {
+                mainEl.textContent = "WAITING";
+                strengthEl.textContent = "--%";
+                reasonEl.textContent = "Scanning for 75%+ setup...";
+                panel.className = "signal-panel";
+                btn.textContent = "NO SIGNAL";
+                btn.className = "action-button";
+                btn.disabled = true;
+            }
+        }
+
+        function addTrade(action, confidence, price) {
+            const trade = {
+                id: Date.now(),
+                type: action,
+                confidence: confidence,
+                price: price,
+                time: new Date().toLocaleTimeString(),
+                result: Math.random() > 0.3 ? 'WIN' : 'LOSS' // Simulated 70% win rate for demo
+            };
+            
+            trades.unshift(trade);
+            if (trades.length > 10) trades.pop();
+            updateTradesList();
+        }
+
+        function updateTradesList() {
+            const list = document.getElementById('tradesList');
+            if (trades.length === 0) return;
+            
+            const wins = trades.filter(t => t.result === 'WIN').length;
+            const winRate = Math.round((wins / trades.length) * 100);
+            document.getElementById('winRate').textContent = `Win Rate: ${winRate}%`;
+            
+            list.innerHTML = trades.map(trade => `
+                <div class="trade-item ${trade.type.toLowerCase()}">
+                    <div class="trade-info">
+                        <div class="trade-type" style="color: ${trade.type === 'UP' ? '#00ff88' : '#ff3366'}">
+                            ${trade.type} @ $${trade.price.toFixed(2)}
+                        </div>
+                        <div class="trade-time">${trade.time} • ${trade.confidence}% confidence</div>
+                    </div>
+                    <div class="trade-result ${trade.result.toLowerCase()}">${trade.result}</div>
+                </div>
+            `).join('');
+        }
+
+        function changeCommodity(commodity) {
+            currentCommodity = commodity;
+            document.querySelectorAll('.commodity-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.toUpperCase().includes(commodity)) btn.classList.add('active');
+            });
+            generateHistoricalData();
+        }
+
+        function changeTimeframe(tf) {
+            currentTimeframe = tf;
+            document.querySelectorAll('.tf-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            generateHistoricalData();
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (updateInterval) clearInterval(updateInterval);
+        });
+    </script>
+</body>
+</html>
